@@ -42,6 +42,7 @@ services.AddAuthorization();
 services.AddScoped<PermissionEvaluator>();
 services.AddScoped<ScopedAuthorizationService>();
 services.AddScoped<AuthorizationGate>();
+        services.AddScoped<GrantDelegationPolicy>();
 services.AddScoped<
     Microsoft.AspNetCore.Authorization.IAuthorizationHandler,
     ScopedPermissionHandler>();

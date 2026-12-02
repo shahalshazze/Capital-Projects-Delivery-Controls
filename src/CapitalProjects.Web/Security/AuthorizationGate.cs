@@ -1,13 +1,12 @@
 using CapitalProjects.Web.Persistence;
 using CapitalProjects.Web.Services;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CapitalProjects.Web.Security;
 
 public sealed class AuthorizationGate(
     ScopedAuthorizationService authorization,
-    CurrentActorService currentActor,
-    AuditService audit,
-    CapitalProjectsDbContext database)
+    IServiceScopeFactory scopeFactory)
 {
     public async Task<bool> CheckAsync(
         HttpContext context,
@@ -31,7 +30,17 @@ public sealed class AuthorizationGate(
             return true;
         }
 
-        database.ChangeTracker.Clear();
+        await using var scope =
+            scopeFactory.CreateAsyncScope();
+
+        var database = scope.ServiceProvider
+            .GetRequiredService<CapitalProjectsDbContext>();
+
+        var currentActor = scope.ServiceProvider
+            .GetRequiredService<CurrentActorService>();
+
+        var audit = scope.ServiceProvider
+            .GetRequiredService<AuditService>();
 
         var actor = await currentActor.ResolveAsync(
             context.User,
@@ -50,7 +59,8 @@ public sealed class AuthorizationGate(
             reasonCode: "ACCESS_DENIED",
             correlationId: context.TraceIdentifier);
 
-        await database.SaveChangesAsync(cancellationToken);
+        await database.SaveChangesAsync(
+            cancellationToken);
 
         return false;
     }

@@ -1,3 +1,4 @@
+using CapitalProjects.Web.Endpoints;
 using CapitalProjects.Web.Persistence;
 using CapitalProjects.Web.Security;
 using CapitalProjects.Web.Services;
@@ -25,6 +26,16 @@ builder.Services.AddPlatformAuthentication(
 builder.Services.AddScoped<CurrentActorService>();
 builder.Services.AddScoped<ScopedAccessService>();
 builder.Services.AddScoped<AuditService>();
+builder.Services.AddScoped<RevisionService>();
+builder.Services.AddScoped<ProjectManagementService>();
+builder.Services.AddScoped<HierarchyValidationService>();
+builder.Services.AddScoped<TransactionService>();
+builder.Services.AddScoped<ControlsManagementService>();
+builder.Services.AddScoped<MappingManagementService>();
+builder.Services.AddScoped<AccessGrantManagementService>();
+builder.Services.AddScoped<BusinessPartyManagementService>();
+builder.Services.AddScoped<PackageManagementService>();
+builder.Services.AddScoped<PortfolioManagementService>();
 
 var app = builder.Build();
 
@@ -51,5 +62,13 @@ app.MapGet("/api/v1/platform", () => TypedResults.Ok(new
     profile = "foundation",
     version = typeof(Program).Assembly.GetName().Version?.ToString(3)
 }));
+
+app.MapProjectEndpoints();
+app.MapPackageEndpoints();
+app.MapControlsEndpoints();
+app.MapMappingEndpoints();
+app.MapAccessGrantEndpoints();
+app.MapReferenceEndpoints();
+app.MapMasterWriteEndpoints();
 
 app.Run();

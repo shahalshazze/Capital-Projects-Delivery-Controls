@@ -3,6 +3,7 @@ namespace CapitalProjects.Web.Security;
 public static class PlatformPermissions
 {
     public const string ReadPortfolio = "portfolio.read";
+    public const string ManagePortfolio = "portfolio.manage";
 
     public const string ReadProject = "project.read";
     public const string ManageProject = "project.manage";
