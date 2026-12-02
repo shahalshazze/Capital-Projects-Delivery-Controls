@@ -2,6 +2,7 @@ using CapitalProjects.Web.Domain;
 using CapitalProjects.Web.Persistence;
 using CapitalProjects.Web.Security;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace CapitalProjects.Web.Services;
 
@@ -10,7 +11,8 @@ public sealed class ProjectManagementService(
     CurrentActorService currentActor,
     AuthorizationGate gate,
     RevisionService revisions,
-    AuditService audit)
+    AuditService audit,
+    TransactionService transactions)
 {
     public sealed record CreateProjectRequest(
         Guid PortfolioId,
@@ -23,7 +25,18 @@ public sealed class ProjectManagementService(
         int ExpectedVersion,
         string ChangeReason);
 
-    public async Task<IResult> CreateAsync(
+    public Task<IResult> CreateAsync(
+        Guid tenantId,
+        CreateProjectRequest request,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        return transactions.ExecuteAsync(
+            () => CreateCoreAsync(tenantId, request, context, cancellationToken),
+            cancellationToken);
+    }
+
+    private async Task<IResult> CreateCoreAsync(
         Guid tenantId,
         CreateProjectRequest request,
         HttpContext context,
@@ -119,11 +132,15 @@ public sealed class ProjectManagementService(
             await database.SaveChangesAsync(
                 cancellationToken);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception)
+            when (exception.InnerException is PostgresException postgres &&
+                  postgres.SqlState == PostgresErrorCodes.UniqueViolation &&
+                  postgres.ConstraintName == "IX_Projects_TenantId_Code")
         {
-            database.ChangeTracker.Clear();
-
-            throw;
+            return Results.Conflict(new
+            {
+                code = "PROJECT_CODE_EXISTS"
+            });
         }
 
         return Results.Created(
@@ -131,7 +148,19 @@ public sealed class ProjectManagementService(
             Snapshot(project));
     }
 
-    public async Task<IResult> UpdateAsync(
+    public Task<IResult> UpdateAsync(
+        Guid tenantId,
+        Guid projectId,
+        UpdateProjectRequest request,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        return transactions.ExecuteAsync(
+            () => UpdateCoreAsync(tenantId, projectId, request, context, cancellationToken),
+            cancellationToken);
+    }
+
+    private async Task<IResult> UpdateCoreAsync(
         Guid tenantId,
         Guid projectId,
         UpdateProjectRequest request,
