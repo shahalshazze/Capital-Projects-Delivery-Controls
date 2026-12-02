@@ -1,4 +1,6 @@
 using CapitalProjects.Web.Persistence;
+using CapitalProjects.Web.Security;
+using CapitalProjects.Web.Services;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,10 +19,20 @@ var connectionString = builder.Configuration
 builder.Services.AddDbContext<CapitalProjectsDbContext>(options =>
     options.UseNpgsql(connectionString));
 
+builder.Services.AddPlatformAuthentication(
+    builder.Configuration);
+
+builder.Services.AddScoped<CurrentActorService>();
+builder.Services.AddScoped<ScopedAccessService>();
+builder.Services.AddScoped<AuditService>();
+
 var app = builder.Build();
 
 app.UseDefaultFiles();
 app.UseStaticFiles();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
