@@ -21,7 +21,8 @@ builder.Services.AddDbContext<CapitalProjectsDbContext>(options =>
     options.UseNpgsql(connectionString));
 
 builder.Services.AddPlatformAuthentication(
-    builder.Configuration);
+    builder.Configuration,
+    builder.Environment);
 
 builder.Services.AddScoped<CurrentActorService>();
 builder.Services.AddScoped<ScopedAccessService>();
@@ -70,5 +71,6 @@ app.MapMappingEndpoints();
 app.MapAccessGrantEndpoints();
 app.MapReferenceEndpoints();
 app.MapMasterWriteEndpoints();
+app.MapEvidenceEndpoints();
 
 app.Run();
