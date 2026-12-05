@@ -1,4 +1,7 @@
+import argparse
 import base64
+import re
+import uuid
 import hashlib
 import hmac
 import json
@@ -19,12 +22,28 @@ PA = "30000000-0000-4000-8000-000000000001"
 PB = "30000000-0000-4000-8000-000000000002"
 PA2 = "30000000-0000-4000-8000-000000000003"
 
-REV1 = "72013d7a-a433-45cc-87b5-1f73ce4fddce"
-REV2 = "f0f6ef72-75b8-42d3-9f0d-06c854d0ead2"
-
-OLD = "82768554-f996-4c30-b089-08ff1bc88352"
-NEW = "0b4812a0-616c-4504-b7ca-861126675c7f"
-EXTRA = "72459f44-936c-4e94-aaf6-0ed3538bffcc"
+# Bind evidence checks to the actual successful workflow run, not a prior DB.
+parser = argparse.ArgumentParser(description="P01 evidence checks against a workflow run")
+parser.add_argument("workflow_log", type=Path, help="Complete output from test_p01_workflows.py")
+args = parser.parse_args()
+lines = args.workflow_log.read_text(encoding="utf-8-sig").splitlines()
+fixtures = [line.split("=", 1)[1] for line in lines
+            if line.startswith("EVIDENCE_FIXTURE=")]
+if len(fixtures) != 1 or lines.count("PASS TOTAL=65") != 1 or any(
+    line.startswith(("FAIL |", "STOPPED |", "PASS BEFORE STOP=")) for line in lines
+):
+    raise SystemExit("BLOCKED: expected one successful 65-assertion workflow log")
+fixture = json.loads(fixtures[0])
+RUN = fixture["run_id"]
+if not re.fullmatch(r"[0-9a-f]{10}", RUN) or lines.count("RUN_ID=" + RUN) != 1:
+    raise SystemExit("BLOCKED: workflow run identifier invalid or inconsistent")
+OLD = str(uuid.UUID(fixture["old_mapping"]))
+NEW = str(uuid.UUID(fixture["new_mapping"]))
+EXTRA = str(uuid.UUID(fixture["extra_mapping"]))
+FOREIGN_WBS = str(uuid.UUID(fixture["foreign_wbs"]))
+FOREIGN_CBS = str(uuid.UUID(fixture["foreign_cbs"]))
+if len({OLD, NEW, EXTRA}) != 3:
+    raise SystemExit("BLOCKED: mapping identifiers must be distinct")
 
 ACTOR = "60000000-0000-4000-8000-000000000003"
 
@@ -114,6 +133,22 @@ def revision(tenant, project_id, revision_id):
 print("P01/V01 - EVIDENCE AND EXPORT VALIDATION")
 print("Identity provider: SIMULATED JWT")
 print(time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()))
+print("RUN_ID=" + RUN, flush=True)
+
+history, _ = get(
+    "Authorized revision history lookup",
+    "controller-a", project(TA, PA) + "/history", 200
+)
+revisions = [item for item in history
+             if item["entityId"] == OLD
+             and item["tenantId"] == TA
+             and item["projectId"] == PA
+             and item["changeReason"] == "P01 workflow " + RUN]
+verify("Exactly two persisted mapping revisions for this run",
+       len(revisions) == 2 and {item["version"] for item in revisions} == {1, 2})
+by_version = {item["version"]: item["id"] for item in revisions}
+REV1, REV2 = by_version[1], by_version[2]
+print("REVISION_IDS=" + json.dumps(by_version, sort_keys=True), flush=True)
 
 for rev, version, active in [
     (REV1, 1, True),
@@ -140,8 +175,8 @@ for rev, version, active in [
     verify(
         f"Revision {version} historical state",
         snapshot["IsActive"] == active
-        and snapshot["SourceUnitReference"] == "OLD-c2c6e53312"
-        and snapshot["MeasurementReference"] == "REF-c2c6e53312"
+        and snapshot["SourceUnitReference"] == "OLD-" + RUN
+        and snapshot["MeasurementReference"] == "REF-" + RUN
     )
 
     verify(
@@ -223,8 +258,8 @@ cbs_ids = {item["Id"] for item in report["Cbs"]}
 
 verify(
     "Foreign WBS and CBS excluded",
-    "f9f22de3-12ac-4c5c-92c4-161b5981fc27" not in wbs_ids
-    and "398e0b0f-cc68-42f7-b3f2-bc47b2c22d47" not in cbs_ids
+    FOREIGN_WBS not in wbs_ids
+    and FOREIGN_CBS not in cbs_ids
 )
 
 verify(

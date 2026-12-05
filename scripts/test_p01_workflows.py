@@ -105,11 +105,16 @@ try:
     check('Stale mapping retirement denied',409,C,mpath+'/'+mid+'/retire','POST',dict(expectedVersion=2,changeReason=reason),'STALE_MAPPING_VERSION')
     check('Retire initial mapping',200,C,mpath+'/'+mid+'/retire','POST',dict(expectedVersion=1,changeReason=reason))
     new=check('Create replacement mapping',201,C,mpath,'POST',mapping(w['id'],c['id'],'NEW-'+run)); print('ENTITY mapping',new['id'],flush=True)
-    check('Additional non-1:1 mapping',201,C,mpath,'POST',mapping(w['id'],cchild['id'],'EXTRA-'+run))
+    extra=check('Additional non-1:1 mapping',201,C,mpath,'POST',mapping(w['id'],cchild['id'],'EXTRA-'+run))
     active=check('Active mapping list',200,C,mpath); ids={x['id'] for x in active}
     verify('Retired excluded and replacement active',mid not in ids and new['id'] in ids)
     history=check('Historical mapping list',200,C,mpath+'/history'); old=next(x for x in history if x['id']==mid)
     verify('Historical mapping values and actors retained',old['version']==2 and old['isActive'] is False and old['sourceUnitReference']=='OLD-'+run and old['effectiveToUtc'] is not None and old['createdByActorId']==old['updatedByActorId']=='60000000-0000-4000-8000-000000000003',old)
+    # Emit only synthetic fixture identifiers, not credentials or tokens.
+    fixture = dict(run_id=run, old_mapping=mid, new_mapping=new['id'],
+                   extra_mapping=extra['id'], foreign_wbs=wforeign['id'],
+                   foreign_cbs=cforeign['id'])
+    print('EVIDENCE_FIXTURE='+json.dumps(fixture, sort_keys=True), flush=True)
     print('RUN_ID='+run,flush=True); print('PASS TOTAL='+str(passed),flush=True)
 except Exception as e:
     print('RUN_ID='+run,flush=True); print('STOPPED | '+str(e),flush=True); print('PASS BEFORE STOP='+str(passed),flush=True); raise SystemExit(1)
