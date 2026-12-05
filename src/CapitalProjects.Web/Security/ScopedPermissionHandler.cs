@@ -30,7 +30,8 @@ public sealed class ScopedPermissionHandler(
                 actor,
                 resource.TenantId,
                 resource.ProjectId,
-                resource.PackageId);
+                resource.PackageId,
+                portfolioId: resource.PortfolioId);
 
         if (!permissionEvaluator.IsAllowed(
                 effectiveRoles,

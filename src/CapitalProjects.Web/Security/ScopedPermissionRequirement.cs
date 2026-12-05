@@ -8,4 +8,5 @@ public sealed record ScopedPermissionRequirement(
 public sealed record AuthorizationScope(
     Guid TenantId,
     Guid? ProjectId = null,
-    Guid? PackageId = null);
+    Guid? PackageId = null,
+    Guid? PortfolioId = null);

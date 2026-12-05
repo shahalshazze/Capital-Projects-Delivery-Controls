@@ -16,14 +16,16 @@ public sealed class AuthorizationGate(
         Guid? resourceId = null,
         Guid? projectId = null,
         Guid? packageId = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Guid? portfolioId = null)
     {
         var allowed = await authorization.IsAuthorizedAsync(
             context.User,
             tenantId,
             permission,
             projectId,
-            packageId);
+            packageId,
+            portfolioId);
 
         if (allowed)
         {

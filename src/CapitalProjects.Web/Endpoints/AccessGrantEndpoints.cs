@@ -24,6 +24,7 @@ public static class AccessGrantEndpoints
         Guid tenantId,
         Guid? projectId,
         Guid? packageId,
+        Guid? portfolioId,
         HttpContext context,
         CapitalProjectsDbContext database,
         AuthorizationGate gate,
@@ -36,7 +37,8 @@ public static class AccessGrantEndpoints
             "AccessGrantList",
             projectId: projectId,
             packageId: packageId,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken,
+            portfolioId: portfolioId);
 
         if (!allowed)
         {
@@ -47,6 +49,7 @@ public static class AccessGrantEndpoints
             .AsNoTracking()
             .Where(grant =>
                 grant.TenantId == tenantId &&
+                (!portfolioId.HasValue || grant.PortfolioId == portfolioId) &&
                 (!projectId.HasValue ||
                  grant.ProjectId == projectId) &&
                 (!packageId.HasValue ||
@@ -59,6 +62,7 @@ public static class AccessGrantEndpoints
                 grant.TenantId,
                 grant.ActorId,
                 grant.ScopeType,
+                grant.PortfolioId,
                 grant.ProjectId,
                 grant.PackageId,
                 grant.RoleCode,

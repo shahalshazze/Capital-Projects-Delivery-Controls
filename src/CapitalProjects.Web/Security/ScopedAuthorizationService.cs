@@ -11,13 +11,16 @@ public sealed class ScopedAuthorizationService(
         Guid tenantId,
         string permission,
         Guid? projectId = null,
-        Guid? packageId = null)
+        Guid? packageId = null,
+        Guid? portfolioId = null)
     {
         if (principal.Identity?.IsAuthenticated != true ||
             tenantId == Guid.Empty ||
             string.IsNullOrWhiteSpace(permission) ||
             projectId == Guid.Empty ||
             packageId == Guid.Empty ||
+            portfolioId == Guid.Empty ||
+            (portfolioId.HasValue && (projectId.HasValue || packageId.HasValue)) ||
             (packageId.HasValue && !projectId.HasValue))
         {
             return false;
@@ -26,7 +29,8 @@ public sealed class ScopedAuthorizationService(
         var scope = new AuthorizationScope(
             tenantId,
             projectId,
-            packageId);
+            packageId,
+            portfolioId);
 
         var requirement =
             new ScopedPermissionRequirement(permission);

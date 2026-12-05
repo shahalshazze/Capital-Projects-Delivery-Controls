@@ -22,7 +22,8 @@ public sealed class AccessGrantManagementService(
         Guid? PackageId,
         string RoleCode,
         DateTimeOffset? ValidUntilUtc,
-        string ChangeReason);
+        string ChangeReason,
+        Guid? PortfolioId = null);
 
     public sealed record RevokeGrantRequest(
         int ExpectedVersion,
@@ -52,15 +53,24 @@ public sealed class AccessGrantManagementService(
         var validScope = request.ScopeType switch
         {
             "Tenant" =>
+                request.PortfolioId is null &&
+                request.ProjectId is null &&
+                request.PackageId is null,
+
+            "Portfolio" =>
+                request.PortfolioId.HasValue &&
+                request.PortfolioId != Guid.Empty &&
                 request.ProjectId is null &&
                 request.PackageId is null,
 
             "Project" =>
+                request.PortfolioId is null &&
                 request.ProjectId.HasValue &&
                 request.ProjectId != Guid.Empty &&
                 request.PackageId is null,
 
             "Package" =>
+                request.PortfolioId is null &&
                 request.ProjectId.HasValue &&
                 request.ProjectId != Guid.Empty &&
                 request.PackageId.HasValue &&
@@ -89,7 +99,8 @@ public sealed class AccessGrantManagementService(
             "AccessGrant",
             projectId: request.ProjectId,
             packageId: request.PackageId,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken,
+            portfolioId: request.PortfolioId);
 
         if (!allowed)
         {
@@ -131,7 +142,8 @@ public sealed class AccessGrantManagementService(
                 tenantId,
                 request.ProjectId,
                 request.PackageId,
-                cancellationToken);
+                cancellationToken,
+                portfolioId: request.PortfolioId);
 
         if (!delegation.CanDelegate(
                 roles,
@@ -162,6 +174,7 @@ public sealed class AccessGrantManagementService(
                     grant.TenantId == tenantId &&
                     grant.ActorId == request.ActorId &&
                     grant.ScopeType == request.ScopeType &&
+                    grant.PortfolioId == request.PortfolioId &&
                     grant.ProjectId == request.ProjectId &&
                     grant.PackageId == request.PackageId &&
                     grant.RoleCode == request.RoleCode &&
@@ -184,6 +197,7 @@ public sealed class AccessGrantManagementService(
             TenantId = tenantId,
             ActorId = target.Id,
             ScopeType = request.ScopeType,
+            PortfolioId = request.PortfolioId,
             ProjectId = request.ProjectId,
             PackageId = request.PackageId,
             RoleCode = request.RoleCode,
@@ -208,7 +222,7 @@ public sealed class AccessGrantManagementService(
             actor.Id,
             request.ChangeReason);
 
-        audit.Record(
+        var auditRecord = audit.Record(
             tenantId: tenantId,
             projectId: grant.ProjectId,
             packageId: grant.PackageId,
@@ -219,6 +233,12 @@ public sealed class AccessGrantManagementService(
             outcome: "Success",
             reasonCode: "ACCESS_GRANT_CREATED",
             correlationId: context.TraceIdentifier);
+
+        if (grant.PortfolioId.HasValue)
+        {
+            auditRecord.DetailsJson = System.Text.Json.JsonSerializer.Serialize(
+                new { grant.ScopeType, grant.PortfolioId, grant.Version });
+        }
 
         await database.SaveChangesAsync(
             cancellationToken);
@@ -296,7 +316,8 @@ public sealed class AccessGrantManagementService(
             resourceId: grant.Id,
             projectId: grant.ProjectId,
             packageId: grant.PackageId,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken,
+            portfolioId: grant.PortfolioId);
 
         if (!allowed)
         {
@@ -322,7 +343,8 @@ public sealed class AccessGrantManagementService(
                 tenantId,
                 grant.ProjectId,
                 grant.PackageId,
-                cancellationToken);
+                cancellationToken,
+                portfolioId: grant.PortfolioId);
 
         if (!delegation.CanDelegate(
                 roles,
@@ -378,7 +400,7 @@ public sealed class AccessGrantManagementService(
             actor.Id,
             request.RevocationReason);
 
-        audit.Record(
+        var auditRecord = audit.Record(
             tenantId: tenantId,
             projectId: grant.ProjectId,
             packageId: grant.PackageId,
@@ -389,6 +411,12 @@ public sealed class AccessGrantManagementService(
             outcome: "Success",
             reasonCode: "ACCESS_GRANT_REVOKED",
             correlationId: context.TraceIdentifier);
+
+        if (grant.PortfolioId.HasValue)
+        {
+            auditRecord.DetailsJson = System.Text.Json.JsonSerializer.Serialize(
+                new { grant.ScopeType, grant.PortfolioId, grant.Version });
+        }
 
         await database.SaveChangesAsync(
             cancellationToken);
@@ -404,6 +432,7 @@ public sealed class AccessGrantManagementService(
             grant.TenantId,
             grant.ActorId,
             grant.ScopeType,
+            grant.PortfolioId,
             grant.ProjectId,
             grant.PackageId,
             grant.RoleCode,

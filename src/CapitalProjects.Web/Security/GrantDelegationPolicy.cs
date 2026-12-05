@@ -13,12 +13,12 @@ public sealed class GrantDelegationPolicy(
         if (effectiveRoles.Count == 0 ||
             string.IsNullOrWhiteSpace(targetRole) ||
             targetRole.Length > 64 ||
-            scopeType is not ("Tenant" or "Project" or "Package"))
+            scopeType is not ("Tenant" or "Portfolio" or "Project" or "Package"))
         {
             return false;
         }
 
-        if (targetIsExternal && scopeType == "Tenant")
+        if (targetIsExternal && (scopeType is "Tenant" or "Portfolio"))
         {
             return false;
         }

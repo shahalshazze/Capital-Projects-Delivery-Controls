@@ -76,6 +76,13 @@ done
 
 export Authorization__RolePermissions__ValidationContractor__0=package.read
 
+# Synthetic internal portfolio reader, not a commissioned role or policy.
+portfolio_permissions=(portfolio.read project.read package.read controls.read history.read evidence.download report.export access.read)
+for i in "${!portfolio_permissions[@]}"; do
+    export "Authorization__RolePermissions__ValidationPortfolioReader__${i}=${portfolio_permissions[$i]}"
+done
+export Authorization__GrantDelegation__ValidationAdmin__Portfolio__Internal__0=ValidationPortfolioReader
+
 # Explicit simulated delegation rules.
 
 export Authorization__GrantDelegation__ValidationAdmin__Project__Internal__0=ValidationController

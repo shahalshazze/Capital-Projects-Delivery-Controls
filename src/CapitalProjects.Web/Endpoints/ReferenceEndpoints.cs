@@ -28,19 +28,11 @@ public static class ReferenceEndpoints
         HttpContext context,
         CapitalProjectsDbContext database,
         AuthorizationGate gate,
+        ScopedAuthorizationService authorization,
         CancellationToken cancellationToken)
     {
-        var allowed = await gate.CheckAsync(
-            context,
-            tenantId,
-            PlatformPermissions.ReadPortfolio,
-            "PortfolioList",
-            cancellationToken: cancellationToken);
-
-        if (!allowed)
-        {
-            return Results.StatusCode(403);
-        }
+        var tenantAllowed = await authorization.IsAuthorizedAsync(
+            context.User, tenantId, PlatformPermissions.ReadPortfolio);
 
         var portfolios = await database.Portfolios
             .AsNoTracking()
@@ -60,7 +52,32 @@ public static class ReferenceEndpoints
             })
             .ToListAsync(cancellationToken);
 
-        return Results.Ok(portfolios);
+        if (tenantAllowed)
+        {
+            return Results.Ok(portfolios);
+        }
+
+        var permitted = new List<object>();
+        foreach (var portfolio in portfolios)
+        {
+            if (await authorization.IsAuthorizedAsync(
+                    context.User, tenantId, PlatformPermissions.ReadPortfolio,
+                    portfolioId: portfolio.Id))
+            {
+                permitted.Add(portfolio);
+            }
+        }
+
+        if (permitted.Count == 0)
+        {
+            // Preserve the audited denial for actors without portfolio access.
+            await gate.CheckAsync(context, tenantId,
+                PlatformPermissions.ReadPortfolio, "PortfolioList",
+                cancellationToken: cancellationToken);
+            return Results.StatusCode(403);
+        }
+
+        return Results.Ok(permitted);
     }
 
     private static async Task<IResult> GetPortfolioAsync(
@@ -77,7 +94,8 @@ public static class ReferenceEndpoints
             PlatformPermissions.ReadPortfolio,
             "Portfolio",
             resourceId: portfolioId,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken,
+            portfolioId: portfolioId);
 
         if (!allowed)
         {
