@@ -13,7 +13,8 @@ public static class EvidenceEndpoints
     {
         var group = app.MapGroup(
             "/api/v1/tenants/{tenantId:guid}/projects/{projectId:guid}")
-            .RequireAuthorization();
+            .RequireAuthorization()
+            .AddEndpointFilter<RejectionAuditFilter>();
 
         group.MapGet("/audit", ListAuditAsync);
         group.MapGet("/history", ListHistoryAsync);

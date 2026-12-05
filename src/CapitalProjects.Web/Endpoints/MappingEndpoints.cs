@@ -12,7 +12,8 @@ public static class MappingEndpoints
     {
         var group = app.MapGroup(
             "/api/v1/tenants/{tenantId:guid}/projects/{projectId:guid}/controls/mappings")
-            .RequireAuthorization();
+            .RequireAuthorization()
+            .AddEndpointFilter<RejectionAuditFilter>();
 
         group.MapGet("", ListAsync);
         group.MapGet("/history", HistoryAsync);

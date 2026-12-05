@@ -1,3 +1,4 @@
+using CapitalProjects.Web.Security;
 using CapitalProjects.Web.Services;
 
 namespace CapitalProjects.Web.Endpoints;
@@ -9,7 +10,8 @@ public static class MasterWriteEndpoints
     {
         var group = app.MapGroup(
             "/api/v1/tenants/{tenantId:guid}")
-            .RequireAuthorization();
+            .RequireAuthorization()
+            .AddEndpointFilter<RejectionAuditFilter>();
 
         group.MapPost(
             "/portfolios",

@@ -12,7 +12,8 @@ public static class AccessGrantEndpoints
     {
         var group = app.MapGroup(
             "/api/v1/tenants/{tenantId:guid}/access-grants")
-            .RequireAuthorization();
+            .RequireAuthorization()
+            .AddEndpointFilter<RejectionAuditFilter>();
 
         group.MapGet("", ListAsync);
         group.MapPost("", CreateAsync);

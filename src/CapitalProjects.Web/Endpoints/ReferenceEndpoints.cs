@@ -11,7 +11,8 @@ public static class ReferenceEndpoints
     {
         var group = app.MapGroup(
             "/api/v1/tenants/{tenantId:guid}")
-            .RequireAuthorization();
+            .RequireAuthorization()
+            .AddEndpointFilter<RejectionAuditFilter>();
 
         group.MapGet("/portfolios", ListPortfoliosAsync);
         group.MapGet("/portfolios/{portfolioId:guid}",

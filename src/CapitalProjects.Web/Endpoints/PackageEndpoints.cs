@@ -11,7 +11,8 @@ public static class PackageEndpoints
     {
         var group = app.MapGroup(
             "/api/v1/tenants/{tenantId:guid}/projects/{projectId:guid}/packages")
-            .RequireAuthorization();
+            .RequireAuthorization()
+            .AddEndpointFilter<RejectionAuditFilter>();
 
         group.MapGet("", ListAsync);
         group.MapGet("/{packageId:guid}", GetAsync);

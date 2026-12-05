@@ -62,6 +62,8 @@ public sealed class AuthorizationGate(
         await database.SaveChangesAsync(
             cancellationToken);
 
+        RejectionAuditFilter.MarkRecorded(context);
+
         return false;
     }
 }
