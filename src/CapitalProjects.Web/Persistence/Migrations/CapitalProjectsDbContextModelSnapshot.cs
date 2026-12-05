@@ -40,6 +40,9 @@ namespace CapitalProjects.Web.Persistence.Migrations
                     b.Property<Guid?>("PackageId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("PortfolioId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("ProjectId")
                         .HasColumnType("uuid");
 
@@ -80,6 +83,8 @@ namespace CapitalProjects.Web.Persistence.Migrations
 
                     b.HasIndex("TenantId", "GrantedByActorId");
 
+                    b.HasIndex("TenantId", "PortfolioId");
+
                     b.HasIndex("TenantId", "RevokedByActorId");
 
                     b.HasIndex("TenantId", "ProjectId", "PackageId");
@@ -90,7 +95,7 @@ namespace CapitalProjects.Web.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_AccessGrants_Revocation", "(\"RevokedAtUtc\" IS NULL AND \"RevokedByActorId\" IS NULL AND \"RevocationReason\" IS NULL) OR (\"RevokedAtUtc\" IS NOT NULL AND \"RevokedByActorId\" IS NOT NULL AND \"RevocationReason\" IS NOT NULL AND length(btrim(\"RevocationReason\")) > 0 AND \"RevokedAtUtc\" >= \"GrantedAtUtc\")");
 
-                            t.HasCheckConstraint("CK_AccessGrants_Scope", "(\"ScopeType\" = 'Tenant' AND \"ProjectId\" IS NULL AND \"PackageId\" IS NULL) OR (\"ScopeType\" = 'Project' AND \"ProjectId\" IS NOT NULL AND \"PackageId\" IS NULL) OR (\"ScopeType\" = 'Package' AND \"ProjectId\" IS NOT NULL AND \"PackageId\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_AccessGrants_Scope", "(\"ScopeType\" = 'Tenant' AND \"PortfolioId\" IS NULL AND \"ProjectId\" IS NULL AND \"PackageId\" IS NULL) OR (\"ScopeType\" = 'Portfolio' AND \"PortfolioId\" IS NOT NULL AND \"ProjectId\" IS NULL AND \"PackageId\" IS NULL) OR (\"ScopeType\" = 'Project' AND \"PortfolioId\" IS NULL AND \"ProjectId\" IS NOT NULL AND \"PackageId\" IS NULL) OR (\"ScopeType\" = 'Package' AND \"PortfolioId\" IS NULL AND \"ProjectId\" IS NOT NULL AND \"PackageId\" IS NOT NULL)");
 
                             t.HasCheckConstraint("CK_AccessGrants_ValidityDates", "\"ValidUntilUtc\" IS NULL OR \"ValidUntilUtc\" > \"ValidFromUtc\"");
                         });
@@ -674,6 +679,12 @@ namespace CapitalProjects.Web.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("CapitalProjects.Web.Domain.Portfolio", "Portfolio")
+                        .WithMany()
+                        .HasForeignKey("TenantId", "PortfolioId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("CapitalProjects.Web.Domain.Project", "Project")
                         .WithMany()
                         .HasForeignKey("TenantId", "ProjectId")
@@ -695,6 +706,8 @@ namespace CapitalProjects.Web.Persistence.Migrations
                     b.Navigation("Actor");
 
                     b.Navigation("Package");
+
+                    b.Navigation("Portfolio");
 
                     b.Navigation("Project");
 

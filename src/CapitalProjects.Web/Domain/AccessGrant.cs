@@ -12,6 +12,10 @@ public sealed class AccessGrant
 
     public Actor Actor { get; set; } = null!;
 
+    public Guid? PortfolioId { get; set; }
+
+    public Portfolio? Portfolio { get; set; }
+
     public Guid? ProjectId { get; set; }
 
     public Project? Project { get; set; }

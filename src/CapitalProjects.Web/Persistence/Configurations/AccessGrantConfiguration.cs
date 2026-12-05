@@ -14,12 +14,19 @@ public sealed class AccessGrantConfiguration
             table.HasCheckConstraint(
                 "CK_AccessGrants_Scope",
                 "(\"ScopeType\" = 'Tenant' AND " +
+                "\"PortfolioId\" IS NULL AND " +
+                "\"ProjectId\" IS NULL AND " +
+                "\"PackageId\" IS NULL) OR " +
+                "(\"ScopeType\" = 'Portfolio' AND " +
+                "\"PortfolioId\" IS NOT NULL AND " +
                 "\"ProjectId\" IS NULL AND " +
                 "\"PackageId\" IS NULL) OR " +
                 "(\"ScopeType\" = 'Project' AND " +
+                "\"PortfolioId\" IS NULL AND " +
                 "\"ProjectId\" IS NOT NULL AND " +
                 "\"PackageId\" IS NULL) OR " +
                 "(\"ScopeType\" = 'Package' AND " +
+                "\"PortfolioId\" IS NULL AND " +
                 "\"ProjectId\" IS NOT NULL AND " +
                 "\"PackageId\" IS NOT NULL)");
 
@@ -73,6 +80,20 @@ public sealed class AccessGrantConfiguration
             {
                 x.TenantId,
                 x.ActorId
+            })
+            .HasPrincipalKey(x => new
+            {
+                x.TenantId,
+                x.Id
+            })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.Portfolio)
+            .WithMany()
+            .HasForeignKey(x => new
+            {
+                x.TenantId,
+                x.PortfolioId
             })
             .HasPrincipalKey(x => new
             {
